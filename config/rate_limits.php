@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'store' => env('RATE_LIMIT_STORE'),
+    'store' => env('RATE_LIMIT_STORE') ?: null,
 
     /*
     |--------------------------------------------------------------------------
