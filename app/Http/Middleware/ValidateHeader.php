@@ -26,11 +26,11 @@ class ValidateHeader
 
         $receivedValue = $request->header($headerName);
 
-        if (! $receivedValue) {
+        if (! is_string($receivedValue) || $receivedValue === '') {
             return $this->responseFactory->json(['error' => 'Unauthorized access. Missing required header.'], 401);
         }
 
-        if ($receivedValue !== $expectedValue) {
+        if (! is_string($expectedValue) || $expectedValue === '' || ! hash_equals($expectedValue, $receivedValue)) {
             return $this->responseFactory->json(['error' => 'Unauthorized access. Invalid header value.'], 401);
         }
 

@@ -63,6 +63,14 @@ class PaymentService
 
     public function webhook(Request $request)
     {
+        if (! $this->hasValidWebhookSignature($request)) {
+            Log::warning('Rejected Paystack webhook with an invalid signature.', [
+                'ip' => $request->ip(),
+            ]);
+
+            return $this->error(null, 'Invalid webhook signature.', 401);
+        }
+
         $event = $request->all();
 
         if (! isset($event['data'])) {
@@ -72,6 +80,35 @@ class PaymentService
         PaystackEventHandler::handle($event);
 
         return $this->responseFactory->json(['status' => true], 200);
+    }
+
+    private function hasValidWebhookSignature(Request $request): bool
+    {
+        $secret = $this->paystackWebhookSecret();
+        $signature = $request->header('x-paystack-signature');
+
+        if ($secret === '' || ! is_string($signature) || $signature === '') {
+            return false;
+        }
+
+        $computed = hash_hmac('sha512', $request->getContent(), $secret);
+
+        return hash_equals($computed, $signature);
+    }
+
+    private function paystackWebhookSecret(): string
+    {
+        $secret = config('services.paystack.webhook_secret');
+
+        if (is_string($secret) && $secret !== '') {
+            return $secret;
+        }
+
+        $fallback = config('services.paystack.mode') === 'live'
+            ? config('services.paystack.live_sk')
+            : config('services.paystack.test_sk');
+
+        return is_string($fallback) ? $fallback : '';
     }
 
     public function verifyPayment(int $userId, string $ref)

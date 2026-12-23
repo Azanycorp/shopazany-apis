@@ -485,8 +485,8 @@ class HomeService
     public function sellerReviews($request, $uuid): JsonResponse
     {
         $search = $request->input('search');
-        $perPage = $request->input('per_page', 4);
-        $currentPage = $request->input('page', 1);
+        $perPage = min(max(1, (int) $request->input('per_page', 4)), 100);
+        $currentPage = max(1, (int) $request->input('page', 1));
 
         $user = User::where('uuid', $uuid)
             ->with(['products' => function ($query) use ($search): void {

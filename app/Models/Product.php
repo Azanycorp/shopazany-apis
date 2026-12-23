@@ -335,6 +335,9 @@ class Product extends Model
     }
 
     // Scopes
+    /**
+     * @param  Builder<static>  $query
+     */
     #[Scope]
     protected function topRated(Builder $query)
     {
@@ -357,6 +360,9 @@ class Product extends Model
             ->orderByDesc('sold_count');
     }
 
+    /**
+     * @param  Builder<static>  $query
+     */
     #[Scope]
     protected function mostFavorite(Builder $query)
     {

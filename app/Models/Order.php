@@ -194,6 +194,10 @@ class Order extends Model
         }
     }
 
+    /**
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
     #[Scope]
     protected function filterByType(Builder $query, bool $isAgriEcom): Builder
     {

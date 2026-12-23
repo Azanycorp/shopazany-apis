@@ -8,14 +8,6 @@ use Illuminate\Foundation\Http\FormRequest;
 class ProductImportRequest extends FormRequest
 {
     /**
-     * Determine if the user is authorized to make this request.
-     */
-    public function authorize(): bool
-    {
-        return true;
-    }
-
-    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
@@ -24,7 +16,7 @@ class ProductImportRequest extends FormRequest
     {
         return [
             'user_id' => ['required', 'integer', 'exists:users,id'],
-            'file' => ['required', 'file', 'mimes:xlsx'],
+            'file' => ['required', 'file', 'mimes:xlsx', 'max:10240'],
         ];
     }
 }

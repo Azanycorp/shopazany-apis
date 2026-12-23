@@ -18,6 +18,7 @@ use App\Http\Middleware\SellerAuthMiddleware;
 use App\Http\Middleware\SuperAdminCheck;
 use App\Http\Middleware\TransactionReplayShield;
 use App\Http\Middleware\ValidateHeader;
+use App\Support\SensitiveDataRedactor;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -73,7 +74,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 'Line' => $e->getLine(),
                 'code' => $e->getCode(),
                 'url' => request()->fullUrl(),
-                'input' => request()->all(),
+                'input' => SensitiveDataRedactor::redact(request()->all()),
             ]);
         });
 

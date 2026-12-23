@@ -12,17 +12,25 @@ Route::middleware('validate.header')
             Route::prefix('b2b/connect')
                 ->controller(B2BAccountController::class)
                 ->group(function (): void {
-                    Route::post('/login', 'login');
-                    Route::post('/login/verify', 'loginVerify');
-                    Route::post('/seller/signup', 'signup');
-                    Route::post('/forgot/password', 'forgot');
-                    Route::post('/reset/password', 'reset');
-                    Route::post('/signup/resend', 'resendCode');
+                    Route::post('/login', 'login')
+                        ->middleware('throttle:auth');
+                    Route::post('/login/verify', 'loginVerify')
+                        ->middleware('throttle:verification');
+                    Route::post('/seller/signup', 'signup')
+                        ->middleware('throttle:registration');
+                    Route::post('/forgot/password', 'forgot')
+                        ->middleware('throttle:password-reset');
+                    Route::post('/reset/password', 'reset')
+                        ->middleware('throttle:password-reset');
+                    Route::post('/signup/resend', 'resendCode')
+                        ->middleware('throttle:verification');
                     Route::post('/logout', 'logout');
-                    Route::post('/verify', 'verify');
+                    Route::post('/verify', 'verify')
+                        ->middleware('throttle:verification');
 
                     // Buyer Onboarding
-                    Route::post('/buyer/signup', 'buyerOnboarding');
+                    Route::post('/buyer/signup', 'buyerOnboarding')
+                        ->middleware('throttle:registration');
                 });
 
             Route::prefix('b2b')->controller(B2BController::class)
@@ -54,7 +62,7 @@ Route::middleware('validate.header')
             });
         });
 
-        Route::group(['middleware' => ['auth:api', 'auth.check'], 'prefix' => 'b2b'], function (): void {
+        Route::group(['middleware' => ['auth:api', 'auth.check', 'throttle:apis'], 'prefix' => 'b2b'], function (): void {
             // Seller
             Route::group(['middleware' => 'b2b_seller.auth', 'check.user.country', 'prefix' => 'seller'], function (): void {
 
@@ -62,7 +70,8 @@ Route::middleware('validate.header')
                     // dashboard
                     Route::get('/dashboard', 'dashboard');
                     Route::get('/withdrawals', 'withdrawalHistory');
-                    Route::post('/withdrawal-request', 'makeWithdrawalRequest');
+                    Route::post('/withdrawal-request', 'makeWithdrawalRequest')
+                        ->middleware('throttle:payment');
                     Route::get('/earning-report', 'getEarningReport');
 
                     // rfqs
@@ -70,7 +79,8 @@ Route::middleware('validate.header')
                         Route::get('/', 'allRfq');
                         Route::get('/details/{id}', 'rfqDetails');
                         Route::post('/reply-review', 'replyReview');
-                        Route::post('/confirm-payment', 'confirmPayment');
+                        Route::post('/confirm-payment', 'confirmPayment')
+                            ->middleware('throttle:payment');
                     });
 
                     // orders
