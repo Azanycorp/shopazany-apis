@@ -378,6 +378,9 @@ class User extends Authenticatable
         );
     }
 
+    /**
+     * @param  Builder<static>  $query
+     */
     #[Scope]
     protected function filterReferrals($query, $searchQuery, $statusFilter)
     {
@@ -398,6 +401,10 @@ class User extends Authenticatable
         return $query;
     }
 
+    /**
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
     #[Scope]
     protected function isNotAffiliateMember(Builder $query): Builder
     {

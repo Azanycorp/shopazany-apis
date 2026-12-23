@@ -67,6 +67,7 @@ return [
         'mode' => env('PAYSTACK'),
         'live_sk' => env('LIVE_PAYSTACK_SECRET_KEY'),
         'test_sk' => env('PAYSTACK_SECRET_KEY'),
+        'webhook_secret' => env('PAYSTACK_WEBHOOK_SECRET'),
 
         'test_pk' => env('PAYSTACK_TEST_PK'),
         'live_pk' => env('PAYSTACK_PK'),
@@ -96,6 +97,8 @@ return [
         'url' => env('AUTH_SERVICE_URL'),
         'key' => env('X_AUTH_KEY'),
         'value' => env('X_AUTH_VALUE'),
+        'timeout' => (int) env('AUTH_SERVICE_TIMEOUT', 15),
+        'connect_timeout' => (int) env('AUTH_SERVICE_CONNECT_TIMEOUT', 5),
     ],
 
     'payment_service' => [

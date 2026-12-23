@@ -23,29 +23,33 @@ Route::middleware('validate.header')
                 ->controller(AuthController::class)
                 ->group(function (): void {
                     Route::post('/login', 'login')
-                        ->middleware('login.attempt');
-                    Route::post('/login/verify', 'loginVerify');
+                        ->middleware(['login.attempt', 'throttle:auth']);
+                    Route::post('/login/verify', 'loginVerify')
+                        ->middleware('throttle:verification');
                     Route::post('/signup', 'signup')
-                        ->middleware('throttle:6,1');
+                        ->middleware('throttle:registration');
                     Route::post('/forgot/password', 'forgot')
-                        ->middleware('throttle:6,1');
-                    Route::post('/reset/password', 'reset');
+                        ->middleware('throttle:password-reset');
+                    Route::post('/reset/password', 'reset')
+                        ->middleware('throttle:password-reset');
                     Route::post('/signup/resend', 'resendCode')
-                        ->middleware('throttle:6,1');
+                        ->middleware('throttle:verification');
                     Route::post('/login/resend', 'loginResendCode')
-                        ->middleware('throttle:6,1');
+                        ->middleware('throttle:verification');
                     Route::post('/logout', 'logout');
-                    Route::post('/verify/email', 'verify');
+                    Route::post('/verify/email', 'verify')
+                        ->middleware('throttle:verification');
                     Route::post('/seller/signup', 'sellerSignup')
-                        ->middleware('throttle:6,1');
+                        ->middleware('throttle:registration');
                     Route::post('/affiliate/signup', 'affiliateSignup')
-                        ->middleware('throttle:6,1');
+                        ->middleware('throttle:registration');
 
                     Route::prefix('mobile')
                         ->group(function () {
                             Route::post('/forgot/password', 'mobileForget')
-                                ->middleware('throttle:6,1');
-                            Route::post('/reset/password', 'mobileReset');
+                                ->middleware('throttle:password-reset');
+                            Route::post('/reset/password', 'mobileReset')
+                                ->middleware('throttle:password-reset');
                         });
                 });
 
@@ -61,27 +65,35 @@ Route::middleware('validate.header')
         });
 
         Route::controller(ApiController::class)
+            ->middleware('throttle:public')
             ->group(function (): void {
                 Route::get('/banners', 'slider');
                 Route::get('/featured/categories', 'categories');
             });
 
-        Route::get('/banks', [PaymentController::class, 'getBanks']);
+        Route::get('/banks', [PaymentController::class, 'getBanks'])
+            ->middleware('throttle:public');
 
         Route::prefix('user/category')
             ->controller(CategoryController::class)
+            ->middleware('throttle:public')
             ->group(function (): void {
                 Route::get('/all', 'categories');
                 Route::get('/subcategory/{category_id}', 'getSubcategory')->whereNumber('category_id');
             });
 
-        Route::get('/user/seller/template', [SellerController::class, 'getTemplate']);
-        Route::get('/b2b/seller/template', [B2BSellerController::class, 'getTemplate']);
-        Route::get('/shop/country', [ApiController::class, 'getShopByCountry']);
+        Route::get('/user/seller/template', [SellerController::class, 'getTemplate'])
+            ->middleware('throttle:public');
+        Route::get('/b2b/seller/template', [B2BSellerController::class, 'getTemplate'])
+            ->middleware('throttle:public');
+        Route::get('/shop/country', [ApiController::class, 'getShopByCountry'])
+            ->middleware('throttle:public');
         Route::get('/shop-by/country/{shop_country_id}', [ApiController::class, 'userShopByCountry'])
+            ->middleware('throttle:public')
             ->whereNumber('shop_country_id');
 
         Route::controller(HomeController::class)
+            ->middleware('throttle:public')
             ->group(function (): void {
                 Route::get('/best/selling', 'bestSelling');
                 Route::get('/category/{slug}', 'categorySlug');
@@ -118,18 +130,20 @@ Route::middleware('validate.header')
         // Webhook Route
         Route::post('/payment/webhook', [PaymentController::class, 'webhook'])
             ->name('payment.webhook')
+            ->middleware('throttle:webhook')
             ->withoutMiddleware('validate.header');
 
         // Approval URL Route
         Route::post('/payment/paystack/transfer/approve', [PaymentController::class, 'approveTransfer'])
+            ->middleware('throttle:payment')
             ->withoutMiddleware('validate.header');
 
-        Route::middleware(['auth:sanctum', 'auth.check'])
+        Route::middleware(['auth:sanctum', 'auth.check', 'throttle:apis'])
             ->prefix('user')
             ->group(function (): void {
                 // Biometric Login
                 Route::post('/biometric-login', [AuthController::class, 'biometricLogin'])
-                    ->middleware('throttle:6,1')
+                    ->middleware('throttle:auth')
                     ->withoutMiddleware(['auth:sanctum', 'auth.check']);
 
                 // Product
@@ -144,19 +158,21 @@ Route::middleware('validate.header')
                     ->group(function (): void {
                         // Paystack
                         Route::post('/paystack', 'processPayment')
-                            ->middleware(['tx.replay', 'burst.guard']);
-                        Route::get('/verify/paystack/{user_id}/{reference}', 'verifyPayment');
+                            ->middleware(['throttle:payment', 'tx.replay', 'burst.guard']);
+                        Route::get('/verify/paystack/{user_id}/{reference}', 'verifyPayment')
+                            ->middleware('throttle:payment');
 
                         // Account LookUp
-                        Route::post('/account-lookup', 'accountLookup');
+                        Route::post('/account-lookup', 'accountLookup')
+                            ->middleware('throttle:payment');
 
                         // Authorize.net
                         Route::post('/authorize', 'authorizeNetCard')
-                            ->middleware(['tx.replay', 'burst.guard']);
+                            ->middleware(['throttle:payment', 'tx.replay', 'burst.guard']);
 
                         // Authorize.net for B2B
                         Route::post('/authorize-b2b', 'b2bAuthorizeNetCard')
-                            ->middleware(['tx.replay', 'burst.guard']);
+                            ->middleware(['throttle:payment', 'tx.replay', 'burst.guard']);
 
                         // Payment Method
                         Route::get('/method/{country_id}', 'getPaymentMethod')->whereNumber('country_id');
@@ -170,7 +186,7 @@ Route::middleware('validate.header')
                     ->group(function (): void {
                         Route::get('/country/{country_id}', 'getPlanByCountry')->whereNumber('country_id');
                         Route::post('/payment', 'subscriptionPayment')
-                            ->middleware(['tx.replay', 'burst.guard']);
+                            ->middleware(['throttle:payment', 'tx.replay', 'burst.guard']);
                         Route::get('/history/{user_id}', 'subscriptionHistory')->whereNumber('user_id');
                     });
 
@@ -179,7 +195,7 @@ Route::middleware('validate.header')
                     Route::post('/bank/account', 'bankAccount');
                     Route::delete('/remove/account', 'removeBankAccount');
                     Route::post('/withdraw', 'withdraw')
-                        ->middleware(['check.wallet', 'tx.replay', 'burst.guard']);
+                        ->middleware(['check.wallet', 'throttle:payment', 'tx.replay', 'burst.guard']);
 
                     Route::post('/kyc', 'userKyc');
                     Route::post('/earning-option', 'earningOption');
@@ -195,7 +211,7 @@ Route::middleware('validate.header')
                         Route::get('/history/{user_id}', 'withdrawalHistory')->whereNumber('user_id');
                         Route::get('/method/{user_id}', 'withdrawalMethod')->whereNumber('user_id');
                         Route::post('/request', 'withdrawalRequest')
-                            ->middleware(['tx.replay', 'burst.guard']);
+                            ->middleware(['throttle:payment', 'tx.replay', 'burst.guard']);
                     });
 
                     Route::prefix('affiliate')->group(function (): void {

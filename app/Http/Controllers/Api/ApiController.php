@@ -19,7 +19,7 @@ class ApiController extends Controller
     public function addSlider(Request $request)
     {
         $request->validate([
-            'image' => ['required', 'image', 'mimes:png,jpg,jpeg'],
+            'image' => ['required', 'image', 'mimes:png,jpg,jpeg', 'max:2048'],
         ]);
 
         return $this->adminService->addSlider($request);

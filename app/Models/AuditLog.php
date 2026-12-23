@@ -102,6 +102,10 @@ class AuditLog extends Model
         return $this->morphTo();
     }
 
+    /**
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
     #[Scope]
     protected function forEvent(Builder $query, AuditEvent|string $event): Builder
     {
@@ -110,6 +114,10 @@ class AuditLog extends Model
         return $query->where('event', $value);
     }
 
+    /**
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
     #[Scope]
     protected function forActor(Builder $query, Model $actor): Builder
     {
@@ -117,6 +125,10 @@ class AuditLog extends Model
             ->where('actor_id', $actor->getKey());
     }
 
+    /**
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
     #[Scope]
     protected function forAuditable(Builder $query, Model $model): Builder
     {
@@ -124,12 +136,20 @@ class AuditLog extends Model
             ->where('auditable_id', $model->getKey());
     }
 
+    /**
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
     #[Scope]
     protected function withTag(Builder $query, string $tag): Builder
     {
         return $query->whereJsonContains('tags', $tag);
     }
 
+    /**
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
     #[Scope]
     protected function critical(Builder $query): Builder
     {
@@ -141,6 +161,10 @@ class AuditLog extends Model
         return $query->whereIn('event', $criticalEvents);
     }
 
+    /**
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
     #[Scope]
     protected function inDateRange(Builder $query, string $from, string $to): Builder
     {

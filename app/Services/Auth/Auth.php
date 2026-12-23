@@ -17,7 +17,9 @@ class Auth
     {
         $client = Http::withHeaders([
             $this->repository->get('security.auth_header_key') => $this->repository->get('security.auth_header_value'),
-        ]);
+        ])
+            ->timeout((int) $this->repository->get('services.auth_service.timeout', 15))
+            ->connectTimeout((int) $this->repository->get('services.auth_service.connect_timeout', 5));
 
         if ($token) {
             $client = $client->withToken($token);

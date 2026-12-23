@@ -266,8 +266,8 @@ class UserService extends Controller
         }
 
         $status = $request->query('status');
-        $perPage = $request->query('per_page', 25);
-        $page = $request->query('page', 1);
+        $perPage = min(max(1, (int) $request->query('per_page', 25)), 100);
+        $page = max(1, (int) $request->query('page', 1));
 
         $transactionQuery = Transaction::where('user_id', $userId);
         if ($status) {
@@ -479,8 +479,8 @@ class UserService extends Controller
             ->findOrFail($userId);
 
         $status = $request->query('status');
-        $perPage = $request->query('per_page', 25);
-        $page = $request->query('page', 1);
+        $perPage = min(max(1, (int) $request->query('per_page', 25)), 100);
+        $page = max(1, (int) $request->query('page', 1));
 
         $withdrawalQuery = WithdrawalRequest::where('user_id', $userId)
             ->when($status, fn ($q) => $q->where('status', $status))
