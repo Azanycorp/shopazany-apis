@@ -8,22 +8,26 @@ use App\Http\Controllers\Api\AgriEcom\SellerController;
 use App\Http\Controllers\Api\CartController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('validate.header')
+Route::middleware(['validate.header', 'throttle:public'])
     ->prefix('agriecom')
     ->group(function () {
         Route::prefix('/auth/seller')
             ->controller(AuthController::class)
             ->group(function () {
-                Route::post('/login', 'login');
-                Route::post('/register', 'register');
-                Route::post('/verify', 'verify');
-                Route::post('/resend-code', 'resendCode');
+                Route::post('/login', 'login')
+                    ->middleware('throttle:auth');
+                Route::post('/register', 'register')
+                    ->middleware('throttle:registration');
+                Route::post('/verify', 'verify')
+                    ->middleware('throttle:verification');
+                Route::post('/resend-code', 'resendCode')
+                    ->middleware('throttle:verification');
             });
 
         // Buisness Info
         Route::post('/business/information', [SellerController::class, 'createBusinessInformation']);
 
-        Route::group(['middleware' => ['auth:api', 'auth.check']], function (): void {
+        Route::group(['middleware' => ['auth:api', 'auth.check', 'throttle:apis']], function (): void {
             Route::prefix('cart')->controller(CartController::class)->group(function (): void {
                 Route::get('/{user_id}', 'getCartItems');
                 Route::post('/add', 'addToCart');
@@ -33,7 +37,7 @@ Route::middleware('validate.header')
             });
         });
 
-        Route::group(['middleware' => ['auth:api', 'auth.check', 'agriecom_seller.auth']], function (): void {
+        Route::group(['middleware' => ['auth:api', 'auth.check', 'agriecom_seller.auth', 'throttle:apis']], function (): void {
             Route::prefix('/seller')
                 ->controller(SellerController::class)
                 ->group(function () {
@@ -72,7 +76,7 @@ Route::middleware('validate.header')
                         Route::get('/history/{user_id}', 'withdrawalHistory');
                         Route::get('/method/{user_id}', 'withdrawalMethod');
                         Route::post('/request', 'withdrawalRequest')
-                            ->middleware(['tx.replay', 'burst.guard']);
+                            ->middleware(['throttle:payment', 'tx.replay', 'burst.guard']);
                     });
 
                     // Profile
@@ -94,17 +98,25 @@ Route::middleware('validate.header')
 
         Route::prefix('b2b')->group(function () {
             Route::controller(B2BAuthController::class)->prefix('auth')->group(function () {
-                Route::post('/login', 'login');
-                Route::post('/login/verify', 'loginVerify');
-                Route::post('/seller/signup', 'signup');
-                Route::post('/forgot-password', 'forgot');
-                Route::post('/reset-password', 'reset');
-                Route::post('/resend', 'resendCode');
+                Route::post('/login', 'login')
+                    ->middleware('throttle:auth');
+                Route::post('/login/verify', 'loginVerify')
+                    ->middleware('throttle:verification');
+                Route::post('/seller/signup', 'signup')
+                    ->middleware('throttle:registration');
+                Route::post('/forgot-password', 'forgot')
+                    ->middleware('throttle:password-reset');
+                Route::post('/reset-password', 'reset')
+                    ->middleware('throttle:password-reset');
+                Route::post('/resend', 'resendCode')
+                    ->middleware('throttle:verification');
                 Route::post('/logout', 'logout');
-                Route::post('/verify', 'verify');
+                Route::post('/verify', 'verify')
+                    ->middleware('throttle:verification');
 
                 // Buyer Onboarding
-                Route::post('/buyer/signup', 'buyerOnboarding');
+                Route::post('/buyer/signup', 'buyerOnboarding')
+                    ->middleware('throttle:registration');
             });
 
             Route::controller(B2BBuyerController::class)->prefix('buyer')->group(function () {
@@ -114,14 +126,15 @@ Route::middleware('validate.header')
                 Route::get('/product/{slug}', 'getProductDetail');
             });
 
-            Route::group(['middleware' => ['auth:api', 'auth.check', 'b2b_agriecom_seller.auth']], function () {
+            Route::group(['middleware' => ['auth:api', 'auth.check', 'b2b_agriecom_seller.auth', 'throttle:apis']], function () {
                 Route::controller(B2BSellerController::class)
                     ->prefix('seller')
                     ->group(function () {
                         // dashboard
                         Route::get('/dashboard', 'dashboard');
                         Route::get('/withdrawals', 'withdrawalHistory');
-                        Route::post('/withdrawal-request', 'makeWithdrawalRequest');
+                        Route::post('/withdrawal-request', 'makeWithdrawalRequest')
+                            ->middleware('throttle:payment');
                         Route::get('/earning-report', 'getEarningReport');
 
                         // profile
@@ -153,7 +166,7 @@ Route::middleware('validate.header')
             });
 
             // Buyer
-            Route::group(['middleware' => ['auth:api', 'auth.check', 'b2b_agriecom_buyer.auth']], function () {
+            Route::group(['middleware' => ['auth:api', 'auth.check', 'b2b_agriecom_buyer.auth', 'throttle:apis']], function () {
                 Route::controller(B2BBuyerController::class)->prefix('buyer')->group(function () {
                     Route::post('/add-to-wish', 'addTowishList');
                     Route::post('/like-product', 'likeProduct');

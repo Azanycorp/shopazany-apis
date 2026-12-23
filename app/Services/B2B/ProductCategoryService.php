@@ -158,7 +158,7 @@ class ProductCategoryService
 
     public function categoryAnalytic()
     {
-        $categories = B2bProductSubCategory::withCount(['subcategory', 'products'])
+        $categories = B2bProductCategory::withCount(['subcategory', 'products'])
             ->get();
 
         $totalActive = $categories->where('status', CategoryStatus::ACTIVE)->count();

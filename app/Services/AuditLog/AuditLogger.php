@@ -157,7 +157,7 @@ final class AuditLogger
         array $tags = [],
         array $metadata = [],
     ): AuditLog {
-        $logger = new static;
+        $logger = new self;
 
         if ($actor) {
             $logger->actor($actor);

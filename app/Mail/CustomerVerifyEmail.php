@@ -36,8 +36,11 @@ class CustomerVerifyEmail extends Mailable
      */
     public function content(): Content
     {
+        /** @var view-string $view */
+        $view = 'view.name';
+
         return new Content(
-            view: 'view.name',
+            view: $view,
         );
     }
 

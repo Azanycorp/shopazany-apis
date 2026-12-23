@@ -31,18 +31,22 @@ use App\Http\Controllers\Api\SuperAdminController;
 use App\Http\Controllers\Api\UnitController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('validate.header')
+Route::middleware(['validate.header', 'throttle:public'])
     ->group(function (): void {
         Route::get('/clear-cache', [SuperAdminController::class, 'clearCache']);
         Route::post('/run-migration', [SuperAdminController::class, 'runMigration']);
         Route::post('/seed-run', [SuperAdminController::class, 'seedRun']);
 
         Route::prefix('connect')->controller(AdminAuthController::class)->group(function (): void {
-            Route::post('/login', 'login');
-            Route::post('/forgot/password', 'forgot');
-            Route::post('/reset/password', 'reset');
+            Route::post('/login', 'login')
+                ->middleware('throttle:auth');
+            Route::post('/forgot/password', 'forgot')
+                ->middleware('throttle:password-reset');
+            Route::post('/reset/password', 'reset')
+                ->middleware('throttle:password-reset');
             Route::post('/logout', 'logout');
-            Route::post('/verify/email', 'verify');
+            Route::post('/verify/email', 'verify')
+                ->middleware('throttle:verification');
         });
 
         Route::controller(ApiController::class)
@@ -53,7 +57,7 @@ Route::middleware('validate.header')
                 Route::get('sizes', 'sizes');
             });
 
-        Route::middleware(['auth:sanctum', 'auth-gates', 'auth.check'])
+        Route::middleware(['auth:sanctum', 'auth-gates', 'auth.check', 'throttle:apis'])
             ->group(function (): void {
                 Route::get('/profile', [ApiController::class, 'adminProfile']);
                 Route::post('/add/slider', [ApiController::class, 'addSlider']);

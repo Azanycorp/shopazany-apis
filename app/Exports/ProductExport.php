@@ -9,17 +9,12 @@ use Maatwebsite\Excel\Concerns\WithHeadings;
 
 class ProductExport implements FromCollection, WithHeadings
 {
-    protected $userId;
-
-    public function __construct($userId)
-    {
-        $this->userId = $userId;
-    }
+    public function __construct(protected string $userId) {}
 
     /**
-     * @return Collection
+     * @return Collection<int, Product>
      */
-    public function collection()
+    public function collection(): Collection
     {
         return Product::where('user_id', $this->userId)
             ->select('id', 'name', 'description', 'price')
