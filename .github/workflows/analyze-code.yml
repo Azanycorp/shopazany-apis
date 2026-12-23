@@ -25,6 +25,9 @@ jobs:
       - name: Install Composer dependencies
         run: composer install --no-interaction --prefer-dist
 
+      - name: Audit Composer dependencies
+        run: composer audit --abandoned=report
+
       - name: Copy .env.example to .env
         run: cp .env.example .env
 
