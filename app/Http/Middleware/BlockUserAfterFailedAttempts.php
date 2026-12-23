@@ -8,7 +8,9 @@ use Closure;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 class BlockUserAfterFailedAttempts
 {
@@ -19,54 +21,78 @@ class BlockUserAfterFailedAttempts
 
     public function handle(Request $request, Closure $next): Response
     {
-        // Only monitor login POST requests
-        if ($request->is('login') && $request->method() === 'POST') {
+        if ($request->method() !== 'POST' || ! $request->is('*/login')) {
+            return $next($request);
+        }
 
-            $email = $request->input('email');
-            $key = "failed_attempts_{$email}";
+        $email = $request->input('email');
 
-            $user = User::where('email', $email)->first();
+        if (! is_string($email) || trim($email) === '') {
+            return $next($request);
+        }
 
-            // Block user if already BLOCKED
-            if ($user && $user->status === UserStatus::BLOCKED) {
-                return $this->responseFactory->json([
-                    'message' => 'Your account has been blocked due to too many failed attempts.',
-                ], 403);
-            }
+        $email = mb_strtolower(trim($email));
+        $key = 'failed_attempts_'.sha1($email);
 
-            // Let pipeline process the login first
-            $response = $next($request);
+        $user = User::where('email', $email)->first();
 
-            // If pipeline login FAILED (401)
-            if ($response->getStatusCode() === 401) {
+        if ($user && $user->status === UserStatus::BLOCKED) {
+            return $this->responseFactory->json([
+                'message' => 'Your account has been blocked due to too many failed attempts.',
+            ], 403);
+        }
 
-                $attempts = $this->cacheManager->get($key, 0) + 1;
-                $this->cacheManager->put($key, $attempts, now()->addMinutes(30));
+        $response = $next($request);
 
-                // 3️⃣ Block after 5 failed attempts
-                if ($attempts >= 5) {
-                    if ($user) {
-                        $user->status = UserStatus::BLOCKED;
-                        $user->save();
-                    }
-
-                    $this->cacheManager->forget($key);
-
-                    return $this->responseFactory->json([
-                        'message' => 'Your account has been blocked due to too many failed attempts.',
-                    ], 403);
-                }
-
-                return $response; // Return the 401 from pipeline
-            }
-
-            // Login successful → reset attempts
-            $this->cacheManager->forget($key);
+        if ($response->getStatusCode() !== 401) {
+            $this->forgetAttempts($key);
 
             return $response;
         }
 
-        // For non-login requests
-        return $next($request);
+        try {
+            $attempts = (int) $this->cacheManager->get($key, 0) + 1;
+            $this->cacheManager->put($key, $attempts, now()->addMinutes($this->decayMinutes()));
+
+            if ($attempts >= $this->maxAttempts()) {
+                if ($user) {
+                    $user->status = UserStatus::BLOCKED;
+                    $user->save();
+                }
+
+                $this->cacheManager->forget($key);
+
+                return $this->responseFactory->json([
+                    'message' => 'Your account has been blocked due to too many failed attempts.',
+                ], 403);
+            }
+        } catch (Throwable $error_) {
+            Log::warning('Failed-attempt tracking cache unavailable; allowing request.', [
+                'error' => $error_->getMessage(),
+            ]);
+        }
+
+        return $response;
+    }
+
+    private function forgetAttempts(string $key): void
+    {
+        try {
+            $this->cacheManager->forget($key);
+        } catch (Throwable $error_) {
+            Log::warning('Failed-attempt tracking cache unavailable while resetting.', [
+                'error' => $error_->getMessage(),
+            ]);
+        }
+    }
+
+    private function maxAttempts(): int
+    {
+        return max(1, (int) config('rate_limits.login_failure.max_attempts', 5));
+    }
+
+    private function decayMinutes(): int
+    {
+        return max(1, (int) config('rate_limits.login_failure.decay_minutes', 30));
     }
 }

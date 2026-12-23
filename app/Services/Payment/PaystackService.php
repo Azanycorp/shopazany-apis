@@ -147,6 +147,12 @@ class PaystackService
                 $formattedAmount = (float) number_format($amount / 100, 2, '.', '');
                 $channel = $paymentData['channel'];
                 $currency = $paymentData['currency'];
+
+                if (Payment::where('reference', $ref)->exists()) {
+                    Log::info("Duplicate payment detected: {$ref}, skipping processing.");
+
+                    return;
+                }
                 $ip_address = $paymentData['ip_address'];
                 $paid_at = $paymentData['paid_at'];
                 $createdAt = $paymentData['created_at'];
@@ -291,6 +297,12 @@ class PaystackService
                 $transaction_date = $paymentData['paid_at'] ?? null;
                 $payStatus = $paymentData['status'] ?? null;
 
+                if (is_string($ref) && $ref !== '' && Payment::where('reference', $ref)->exists()) {
+                    Log::info("Duplicate payment detected: {$ref}, skipping processing.");
+
+                    return;
+                }
+
                 $user = User::findOrFail($userId);
 
                 $orderNo = self::orderNo();
@@ -428,6 +440,12 @@ class PaystackService
             return;
         }
 
+        if (in_array($withdrawal->status, [WithdrawalStatus::COMPLETED, WithdrawalStatus::FAILED, WithdrawalStatus::REVERSED], true)) {
+            Log::info("Duplicate transfer success for withdrawal ID {$withdrawal->id}, skipping.");
+
+            return;
+        }
+
         DB::beginTransaction();
         try {
             $withdrawal->update([
@@ -459,6 +477,12 @@ class PaystackService
 
         if (! $withdrawal) {
             Log::error("Transfer success: No matching withdrawal found for transfer_code: {$transferCode}");
+
+            return;
+        }
+
+        if (in_array($withdrawal->status, [WithdrawalStatus::COMPLETED, WithdrawalStatus::FAILED, WithdrawalStatus::REVERSED], true)) {
+            Log::info("Duplicate transfer failure for withdrawal ID {$withdrawal->id}, skipping.");
 
             return;
         }
@@ -501,6 +525,12 @@ class PaystackService
 
         if (! $withdrawal) {
             Log::error("Transfer success: No matching withdrawal found for transfer_code: {$transferCode}");
+
+            return;
+        }
+
+        if (in_array($withdrawal->status, [WithdrawalStatus::FAILED, WithdrawalStatus::REVERSED], true)) {
+            Log::info("Duplicate transfer reversal for withdrawal ID {$withdrawal->id}, skipping.");
 
             return;
         }

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -36,6 +37,9 @@ class Carrier extends Model
         return $this->hasMany(CarrierRangePrice::class);
     }
 
+    /**
+     * @param  Builder<static>  $query
+     */
     #[Scope]
     protected function active($query)
     {

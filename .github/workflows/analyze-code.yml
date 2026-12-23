@@ -16,8 +16,11 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: 8.4
-          extensions: mbstring, intl, pdo_mysql
+          extensions: mbstring, intl, pdo_mysql, pdo_sqlite
           coverage: none
+
+      - name: Validate Composer configuration
+        run: composer validate --strict
 
       - name: Install Composer dependencies
         run: composer install --no-interaction --prefer-dist
@@ -28,5 +31,20 @@ jobs:
       - name: Generate application key
         run: php artisan key:generate
 
-      - name: Run Rector & PHP Stan
-        run: composer test
+      - name: Prepare SQLite test database
+        run: touch test.db.sqlite
+
+      - name: Check code formatting with Pint
+        run: vendor/bin/pint --test
+
+      - name: Clear configuration cache
+        run: php artisan config:clear
+
+      - name: Run application tests
+        run: php artisan test
+
+      - name: Run Rector dry-run
+        run: composer rector-dry
+
+      - name: Run Larastan level 7
+        run: composer phpstan

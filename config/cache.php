@@ -19,6 +19,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Rate Limiting Cache Store
+    |--------------------------------------------------------------------------
+    |
+    | The cache store used by the rate limiter. When null, Laravel uses the
+    | default cache store above. Set RATE_LIMIT_STORE=redis to share rate
+    | limiting counters across distributed application instances.
+    |
+    */
+
+    'limiter' => env('RATE_LIMIT_STORE'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Cache Stores
     |--------------------------------------------------------------------------
     |
@@ -74,6 +87,14 @@ return [
             'driver' => 'redis',
             'connection' => env('REDIS_CACHE_CONNECTION', 'cache'),
             'lock_connection' => env('REDIS_CACHE_LOCK_CONNECTION', 'default'),
+        ],
+
+        'rate_limiting' => [
+            'driver' => 'failover',
+            'stores' => [
+                env('RATE_LIMIT_PRIMARY_STORE', 'redis'),
+                env('RATE_LIMIT_FALLBACK_STORE', 'database'),
+            ],
         ],
 
         'dynamodb' => [
